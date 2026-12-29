@@ -1,0 +1,15 @@
+name: parcel-rollout
+services:
+  api:
+    image: ${PARCEL_IMAGE:-parcel-rollout:stable}
+    pull_policy: never
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports: ["127.0.0.1:18080:8080"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/healthz',timeout=1).read()"]
+      interval: 2s
+      timeout: 2s
+      retries: 8
+    stop_grace_period: 3s

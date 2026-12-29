@@ -1,0 +1,9 @@
+FROM python:3.13-slim
+WORKDIR /srv
+COPY app.py .
+ARG RELEASE=dev
+ARG RATE=30
+ENV RELEASE=${RELEASE} RATE=${RATE} HOST=0.0.0.0
+USER 10001:10001
+EXPOSE 8080
+CMD ["python", "-Bu", "app.py"]
