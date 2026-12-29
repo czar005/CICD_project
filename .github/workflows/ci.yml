@@ -47,8 +47,8 @@ jobs:
           docker tag parcel-rollout:stable $IMAGE_NAME:latest
           docker tag parcel-rollout:stable $IMAGE_NAME:$GITHUB_SHA
 
-          docker push $IMAGE_NAME:$GITHUB_SHA
-          docker push $IMAGE_NAME:latest
+          docker push --platform linux/amd64 $IMAGE_NAME:$GITHUB_SHA
+          docker push --platform linux/amd64 $IMAGE_NAME:latest
 
       - name: Show logs on failure
         if: failure()
