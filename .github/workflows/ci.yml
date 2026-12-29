@@ -1,18 +1,59 @@
-name: Verify release and rollback
-on: [push, pull_request, workflow_dispatch]
+name: CI Pipeline - Build, Test and Publish
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
 permissions:
   contents: read
+
+env:
+  IMAGE_NAME: ghcr.io/czar005/cicd_project
+
 jobs:
   rollback:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+
+    permissions:
+      contents: read
+      packages: write
+
     steps:
-      - uses: actions/checkout@v6
+      - name: Checkout repository
+        uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - run: docker compose config --quiet
-      - run: make demo
-      - if: failure()
+
+      - name: Validate Docker Compose
+        run: docker compose config --quiet
+
+      - name: Run tests and verify rollback
+        run: make demo
+
+      - name: Login to GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io \
+            -u "${{ github.actor }}" --password-stdin
+
+      - name: Tag and publish Docker image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          docker tag parcel-rollout:stable $IMAGE_NAME:latest
+          docker tag parcel-rollout:stable $IMAGE_NAME:$GITHUB_SHA
+
+          docker push $IMAGE_NAME:$GITHUB_SHA
+          docker push $IMAGE_NAME:latest
+
+      - name: Show logs on failure
+        if: failure()
         run: docker compose logs --tail=50
-      - if: always()
+
+      - name: Cleanup
+        if: always()
         run: make down
